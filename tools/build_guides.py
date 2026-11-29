@@ -3,17 +3,26 @@ Illustrations are original inline SVG so they inherit the page fonts.
 Run: python3 tools/build_guides.py  (rewrites the block between GUIDES markers)."""
 import html, pathlib, re
 
-INK = '#132430'; WATER = '#3a8fc0'; WATER_L = '#9fd0ea'; SOIL = '#c9b18a'; SOIL_D = '#a88f66'
-GRASS = '#7fa35a'; WALL = '#dfe5e8'; WALL_D = '#b9c4ca'; RED = '#b33a2b'; SUN = '#f2c14e'; SKY = '#f3f8fa'; GRAVEL = '#9aa1a6'
+INK = '#132430'; WATER = '#2f86c0'; WATER_L = '#a9d6ee'; SOIL = '#cdb48a'; SOIL_D = '#a88f66'
+GRASS = '#6f9a4c'; WALL = '#e4e9ec'; WALL_D = '#b9c4ca'; RED = '#b33a2b'; SUN = '#f2c14e'; SKY = '#f3f8fa'; GRAVEL = '#9aa1a6'
+ROOF = '#55636d'; TRIM = '#fbfbfa'
 
+_n = [0]
 def svg(body, title):
-    return (f'<svg viewBox="0 0 320 200" role="img" aria-label="{html.escape(title)}" class="ill">'
-            f'<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
-            f'<path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>'
-            f'<rect width="320" height="200" fill="{SKY}"/>{body}</svg>')
+    _n[0] += 1; k = _n[0]
+    return (f'<svg viewBox="0 0 320 200" role="img" aria-label="{html.escape(title)}" class="ill" font-family="Public Sans, system-ui, sans-serif">'
+            f'<defs><marker id="ah{k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">'
+            f'<path d="M0 1L9 5L0 9z" fill="context-stroke"/></marker>'
+            f'<linearGradient id="sky{k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f2f7"/><stop offset="1" stop-color="#f8fbfc"/></linearGradient>'
+            f'<linearGradient id="soil{k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3bb92"/><stop offset="1" stop-color="#b99d70"/></linearGradient>'
+            f'<filter id="sh{k}" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#132430" flood-opacity=".18"/></filter></defs>'
+            f'<rect width="320" height="200" fill="url(#sky{k})"/>{body.replace("url(#ah)", f"url(#ah{k})").replace("__SOIL__", f"url(#soil{k})").replace("__SH__", f"url(#sh{k})")}</svg>')
 
-def T(x, y, s, a='start', c=INK, w=600, size=12):
-    return f'<text x="{x}" y="{y}" text-anchor="{a}" fill="{c}" font-size="{size}" font-weight="{w}">{html.escape(s)}</text>'
+def T(x, y, s, a='start', c=INK, w=600, size=12, pill=False):
+    t = f'<text x="{x}" y="{y}" text-anchor="{a}" fill="{c}" font-size="{size}" font-weight="{w}" letter-spacing=".01em">{html.escape(s)}</text>'
+    if not pill: return t
+    wd = len(s) * size * .56 + 12; x0 = x - 6 if a == 'start' else x - wd / 2 if a == 'middle' else x - wd + 6
+    return f'<rect x="{x0:.1f}" y="{y - size - 2:.1f}" width="{wd:.1f}" height="{size + 9}" rx="{(size + 9) / 2:.1f}" fill="#fff" filter="__SH__"/>' + t
 
 def A(x1, y1, x2, y2, c=WATER, w=3, dash=''):
     d = f' stroke-dasharray="{dash}"' if dash else ''
@@ -24,24 +33,37 @@ def L(x1, y1, x2, y2, c=INK, w=2, dash=''):
     return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="{w}" stroke-linecap="round"{d}/>'
 
 def X(x, y, r=9):
-    return f'<g stroke="{RED}" stroke-width="4" stroke-linecap="round"><line x1="{x-r}" y1="{y-r}" x2="{x+r}" y2="{y+r}"/><line x1="{x+r}" y1="{y-r}" x2="{x-r}" y2="{y+r}"/></g>'
+    return (f'<circle cx="{x}" cy="{y}" r="{r + 6}" fill="#fff" filter="__SH__"/><g stroke="{RED}" stroke-width="3.5" stroke-linecap="round">'
+            f'<line x1="{x-r*.6}" y1="{y-r*.6}" x2="{x+r*.6}" y2="{y+r*.6}"/><line x1="{x+r*.6}" y1="{y-r*.6}" x2="{x-r*.6}" y2="{y+r*.6}"/></g>')
 
 def OK(x, y):
-    return f'<path d="M{x-9} {y}l6 7l12 -14" fill="none" stroke="{GRASS}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    return (f'<circle cx="{x}" cy="{y - 1}" r="14" fill="#fff" filter="__SH__"/>'
+            f'<path d="M{x-6} {y}l4.5 5l9 -10" fill="none" stroke="{GRASS}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>')
 
-def person(x, y, s=1, c=INK):  # simple standing figure, feet at (x,y)
-    return (f'<g transform="translate({x} {y}) scale({s})" stroke="{c}" stroke-width="3" stroke-linecap="round" fill="none">'
-            f'<circle cx="0" cy="-46" r="6" fill="{c}"/><line x1="0" y1="-40" x2="0" y2="-18"/><line x1="0" y1="-18" x2="-7" y2="0"/>'
-            f'<line x1="0" y1="-18" x2="7" y2="0"/></g>')
+def person(x, y, s=1, c='#2d4a5a'):  # filled figure, feet at (x,y)
+    return (f'<g transform="translate({x} {y}) scale({s})" fill="{c}">'
+            f'<circle cx="0" cy="-47" r="6.5"/><path d="M-8 -38 q8 -4 16 0 l2 20 h-4 l-1 18 h-4 l-1 -14 l-1 14 h-4 l-1 -18 h-4z"/>'
+            f'<path d="M-6 -6h5v6h-7z M1 -6h5l2 6h-7z" fill="{INK}"/></g>')
 
-def house(x=0, w=110, top=40, ground=150):  # wall + roof edge + gutter
-    return (f'<rect x="{x}" y="{top}" width="{w}" height="{ground-top}" fill="{WALL}" stroke="{WALL_D}"/>'
-            f'<path d="M{x-6} {top}L{x+w+14} {top}L{x+w+4} {top-16}L{x-6} {top-16}z" fill="#6b7b86"/>'
-            f'<rect x="{x+w+2}" y="{top-2}" width="16" height="9" rx="2" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/>')
+def house(x=0, w=110, top=40, ground=150):  # sided wall + shingled roof edge + gutter
+    sid = ''.join(f'<line x1="{x}" y1="{yy}" x2="{x + w}" y2="{yy}" stroke="#d3dadf" stroke-width="1"/>' for yy in range(top + 10, ground, 9))
+    win = ''
+    if w >= 90 and ground - top >= 80:
+        wx, wy = x + w * .3, top + 24
+        win = (f'<rect x="{wx:.0f}" y="{wy}" width="30" height="36" fill="#cfe3ee" stroke="{TRIM}" stroke-width="3"/>'
+               f'<line x1="{wx + 15:.0f}" y1="{wy}" x2="{wx + 15:.0f}" y2="{wy + 36}" stroke="{TRIM}" stroke-width="2"/>'
+               f'<line x1="{wx:.0f}" y1="{wy + 18}" x2="{wx + 30:.0f}" y2="{wy + 18}" stroke="{TRIM}" stroke-width="2"/>')
+    return (f'<rect x="{x}" y="{top}" width="{w}" height="{ground-top}" fill="{WALL}"/>{sid}{win}'
+            f'<rect x="{x + w - 4}" y="{top}" width="4" height="{ground-top}" fill="#cfd8dd"/>'
+            f'<path d="M{x-6} {top}L{x+w+14} {top}L{x+w+2} {top-18}L{x-6} {top-18}z" fill="{ROOF}"/>'
+            f'<path d="M{x-6} {top-6}L{x+w+9} {top-6}" stroke="#46525b" stroke-width="1.2"/><path d="M{x-6} {top-12}L{x+w+5} {top-12}" stroke="#46525b" stroke-width="1.2"/>'
+            f'<rect x="{x-6}" y="{top}" width="{w + 20}" height="3" fill="#e9eef0"/>'
+            f'<path d="M{x+w+2} {top-1} h17 v7 q0 3 -3 3 h-11 q-3 0 -3 -3z" fill="{TRIM}" stroke="{INK}" stroke-width="1.4"/>')
 
 def ground(y=150, c=GRASS, soil=True):
-    s = f'<rect x="0" y="{y}" width="320" height="{200-y}" fill="{SOIL}"/>' if soil else ''
-    return s + f'<rect x="0" y="{y}" width="320" height="6" fill="{c}"/>'
+    s = f'<rect x="0" y="{y}" width="320" height="{200-y}" fill="__SOIL__"/>' if soil else ''
+    tufts = ''.join(f'<path d="M{xx} {y+1} l2 -5 l2 5 l2 -4 l1.5 4" fill="none" stroke="{c}" stroke-width="1.4"/>' for xx in range(8, 320, 23))
+    return s + f'<rect x="0" y="{y}" width="320" height="6" rx="1" fill="{c}"/>' + tufts
 
 ILL = {}
 # ---------------- gutters & curb drain ----------------
@@ -55,13 +77,22 @@ ILL['g-ladder'] = svg(
     T(150, 22, 'Top 3 ft above the gutter', 'start', INK, 600, 11) + L(150, 26, 147, 34, INK, 1.5),
     'Ladder set one foot out for every four feet of height, extending above the gutter')
 ILL['g-scoop'] = svg(
-    f'<path d="M30 70 Q30 150 110 150 L210 150 Q290 150 290 70" fill="#f7f7f7" stroke="{INK}" stroke-width="3"/>' +
-    f'<path d="M40 92 Q60 70 90 88 Q120 66 150 90 Q170 72 200 92 Q230 74 270 92 L280 110 Q280 142 210 142 L110 142 Q40 142 40 110z" fill="#8a6a3a"/>' +
-    ''.join(f'<ellipse cx="{x}" cy="{y}" rx="12" ry="6" fill="{c}" transform="rotate({r} {x} {y})"/>' for x, y, r, c in
-            [(70, 95, 20, '#c98b2e'), (120, 100, -15, '#a5642a'), (180, 96, 30, '#d4a03a'), (230, 104, -20, '#b5752e'), (150, 112, 10, '#c98b2e')]) +
-    f'<path d="M200 40 L250 20 L262 34 L214 60z" fill="{SUN}" stroke="{INK}" stroke-width="2"/>' + L(214, 60, 200, 84, INK, 5) +
-    T(160, 182, 'Scoop from the downspout end outward', 'middle', INK, 600, 12),
-    'Gutter cross-section packed with leaves being scooped out')
+    # fascia board and roof edge
+    f'<rect x="0" y="20" width="64" height="150" fill="#e9eef0"/><rect x="58" y="20" width="10" height="150" fill="#d5dde1"/>' +
+    f'<path d="M0 20 L120 20 L120 8 L0 8z" fill="{ROOF}"/>' +
+    # K-style gutter in section
+    f'<path d="M68 52 L68 132 Q68 146 82 146 L232 146 Q250 146 254 128 L262 70 L272 62" fill="#fbfbfa" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>' +
+    f'<path d="M74 92 Q100 78 128 92 Q150 80 176 94 Q204 82 230 96 L248 98 L244 128 Q240 140 228 140 L84 140 Q74 140 74 130z" fill="#7a5c33"/>' +
+    ''.join(f'<ellipse cx="{x}" cy="{y}" rx="13" ry="5.5" fill="{c}" transform="rotate({r} {x} {y})"/>' for x, y, r, c in
+            [(96, 96, 18, '#c98b2e'), (138, 102, -12, '#a5642a'), (186, 98, 26, '#d4a03a'), (222, 106, -18, '#b5752e'), (160, 118, 8, '#c98b2e'), (110, 122, -8, '#b5752e')]) +
+    # gutter scoop and gloved hand
+    f'<path d="M196 44 L238 30 Q250 28 252 40 L254 52 Q252 62 240 62 L204 66z" fill="#2f86c0" stroke="{INK}" stroke-width="2"/>' +
+    f'<rect x="248" y="38" width="44" height="12" rx="6" fill="#2f86c0" stroke="{INK}" stroke-width="2" transform="rotate(-14 250 44)"/>' +
+    f'<ellipse cx="286" cy="34" rx="16" ry="11" fill="#e3a72f" stroke="{INK}" stroke-width="2"/>' +
+    A(222, 72, 180, 88, INK, 2, '4 4') +
+    T(160, 178, 'Scoop from the downspout end outward', 'middle', INK, 700, 12, pill=True) +
+    T(80, 40, 'Fascia', 'start', '#6b7b86', 600, 10),
+    'Gutter cross-section packed with leaves, with a plastic gutter scoop lifting debris out')
 ILL['g-flush'] = svg(
     house(0, 150, 40, 160) + ground(160) +
     f'<rect x="168" y="38" width="12" height="104" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/>' +
@@ -84,7 +115,7 @@ ILL['g-curb'] = svg(
     'Raking leaves off a curb inlet from the sidewalk, ten feet either side')
 # ---------------- downspouts ----------------
 ILL['d-problem'] = svg(
-    house(0, 130, 30, 120) + f'<rect x="0" y="120" width="320" height="80" fill="{SOIL}"/>' + f'<rect x="130" y="120" width="190" height="6" fill="{GRASS}"/>' +
+    house(0, 130, 30, 120) + f'<rect x="0" y="120" width="320" height="80" fill="__SOIL__"/>' + f'<rect x="130" y="120" width="190" height="6" fill="{GRASS}"/>' +
     f'<rect x="0" y="126" width="130" height="74" fill="#cfd6da"/>' + T(12, 190, 'BASEMENT', 'start', '#6b7b86', 700, 10) +
     f'<rect x="132" y="28" width="11" height="88" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/>' +
     f'<ellipse cx="146" cy="122" rx="20" ry="5" fill="{WATER}" opacity=".8"/>' +
@@ -99,7 +130,7 @@ ILL['d-extend'] = svg(
     T(152, 180, '4 ft minimum · 10 ft better', 'middle', RED, 700, 12) + OK(284, 116) + T(276, 100, 'onto lawn', 'end', INK, 600, 11),
     'Downspout extension carrying water four to ten feet onto the lawn')
 ILL['d-grade'] = svg(
-    house(0, 70, 20, 112) + f'<path d="M70 112 L300 142 L320 142 L320 200 L0 200 L0 112z" fill="{SOIL}"/><path d="M70 112 L300 142 L320 142" fill="none" stroke="{GRASS}" stroke-width="6"/>' +
+    house(0, 70, 20, 112) + f'<path d="M70 112 L300 142 L320 142 L320 200 L0 200 L0 112z" fill="__SOIL__"/><path d="M70 112 L300 142 L320 142" fill="none" stroke="{GRASS}" stroke-width="6"/>' +
     L(70, 98, 300, 98, INK, 1.5, '4 4') + L(300, 98, 300, 142, RED, 2) + L(294, 98, 306, 98, RED, 2) + L(294, 142, 306, 142, RED, 2) +
     T(292, 126, '6 in', 'end', RED, 700, 13) + L(70, 168, 300, 168, RED, 2) + L(70, 162, 70, 174, RED, 2) + L(300, 162, 300, 174, RED, 2) +
     T(185, 188, 'over the first 10 ft', 'middle', RED, 700, 12) + A(120, 112, 190, 122, WATER, 3) + T(84, 92, 'Level line (string + line level)', 'start', INK, 600, 10),
@@ -113,7 +144,7 @@ ILL['d-options'] = svg(
     f'<path d="M150 98 a26 26 0 0 1 22 -14" fill="none" stroke="{INK}" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ah)"/>' +
     T(160, 150, 'Flip-up hinge', 'middle', INK, 700, 12) + T(160, 166, '$15–30 · mow past it', 'middle', INK, 400, 11) +
     # buried
-    f'<rect x="222" y="40" width="12" height="70" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/><rect x="214" y="112" width="106" height="20" fill="{SOIL}"/>' +
+    f'<rect x="222" y="40" width="12" height="70" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/><rect x="214" y="112" width="106" height="20" fill="__SOIL__"/>' +
     f'<path d="M228 110 L228 124 L300 128" fill="none" stroke="{INK}" stroke-width="7"/><rect x="296" y="106" width="12" height="8" fill="#2a8a4a"/>' + A(302, 104, 302, 90, WATER, 2.5) +
     T(266, 150, 'Buried pipe', 'middle', INK, 700, 12) + T(266, 166, 'to a pop-up · call 811', 'middle', INK, 400, 11) +
     f'<rect x="0" y="112" width="214" height="6" fill="{GRASS}"/><rect x="214" y="106" width="106" height="6" fill="{GRASS}"/>',
@@ -145,16 +176,22 @@ ILL['s-backup'] = svg(
     T(230, 128, 'Battery backup', 'middle', INK, 700, 12) + T(26, 92, 'Main', 'middle', INK, 700, 11) + L(40, 96, 104, 160, INK, 1, '3 3') +
     f'<circle cx="280" cy="40" r="16" fill="{SUN}" stroke="{INK}" stroke-width="2"/>' + T(280, 45, '!', 'middle', INK, 800, 16) + T(280, 76, 'Water alarm', 'middle', INK, 700, 11),
     'A battery backup pump beside the main pump, with a water alarm')
+def CARD(x, w, title, sub, inner):
+    return (f'<g transform="translate({x} 18)"><rect width="{w}" height="164" rx="10" fill="#fff" filter="__SH__"/>{inner}'
+            f'<text x="{w/2}" y="136" text-anchor="middle" font-size="11.5" font-weight="700" fill="{INK}">{html.escape(title)}</text>'
+            f'<text x="{w/2}" y="152" text-anchor="middle" font-size="10.5" fill="#4a5a61">{html.escape(sub)}</text></g>')
 ILL['s-clean'] = svg(
-    f'<rect x="0" y="0" width="320" height="200" fill="#eef2f4"/>' +
-    f'<rect x="30" y="80" width="56" height="70" rx="6" fill="#4a5560"/><rect x="36" y="150" width="44" height="12" fill="#777"/>' +
-    ''.join(L(38 + k * 6, 152, 38 + k * 6, 160, '#bbb', 1.5) for k in range(7)) + T(10, 186, 'Brush the intake screen', 'start', INK, 700, 10.5) +
-    f'<rect x="150" y="40" width="10" height="120" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/><rect x="144" y="84" width="22" height="30" rx="3" fill="{SUN}" stroke="{INK}" stroke-width="2"/>' +
-    A(155, 108, 155, 90, INK, 2.5) + T(172, 96, 'Valve arrow', 'start', INK, 700, 11) + T(172, 110, 'points UP', 'start', INK, 600, 11) +
-    f'<path d="M244 160 l14 -36 l26 0 l14 36z" fill="#6b7b86"/>' + T(271, 182, 'Vacuum the pit', 'middle', INK, 700, 11) +
-    f'<g transform="translate(250 20)"><rect width="56" height="34" rx="4" fill="#fff" stroke="{RED}" stroke-width="2.5"/><rect x="10" y="10" width="7" height="14" fill="{INK}"/><rect x="26" y="10" width="7" height="14" fill="{INK}"/>' + X(46, 17, 6) + '</g>' +
-    T(278, 70, 'Unplug first', 'middle', RED, 700, 11),
-    'Cleaning the pump intake screen, checking the check valve arrow points up, vacuuming the pit, with the pump unplugged')
+    CARD(10, 96, '1. Unplug', 'both pumps first',
+         f'<rect x="28" y="30" width="40" height="52" rx="6" fill="#eef2f4" stroke="{INK}" stroke-width="2"/><rect x="38" y="44" width="6" height="14" fill="{INK}"/><rect x="52" y="44" width="6" height="14" fill="{INK}"/>'
+         f'<path d="M48 82 v16 q0 10 -12 12" fill="none" stroke="{INK}" stroke-width="3"/>' + X(74, 34, 7)) +
+    CARD(112, 96, '2. Clean the intake', 'brush the screen',
+         f'<rect x="30" y="26" width="36" height="52" rx="6" fill="#4a5560"/><rect x="34" y="78" width="28" height="12" fill="#8a949a"/>'
+         + ''.join(f'<line x1="{37 + k * 4}" y1="80" x2="{37 + k * 4}" y2="88" stroke="#d5dbde" stroke-width="1.5"/>' for k in range(6))
+         + f'<rect x="58" y="88" width="30" height="8" rx="2" fill="#8a6d3b" transform="rotate(-30 58 92)"/>') +
+    CARD(214, 96, '3. Check the valve', 'arrow points UP',
+         f'<rect x="43" y="18" width="10" height="92" fill="#f7f7f7" stroke="{INK}" stroke-width="1.5"/><rect x="36" y="50" width="24" height="30" rx="4" fill="{SUN}" stroke="{INK}" stroke-width="2"/>'
+         + A(48, 74, 48, 56, INK, 2.5)),
+    'Three maintenance steps: unplug the pump, brush the intake screen, check that the check-valve arrow points up')
 # ---------------- basement sealing ----------------
 WALLB = f'<rect x="0" y="0" width="320" height="200" fill="#cfd3d1"/>' + ''.join(L(0, y, 320, y, '#b8bcba', 1.5) for y in range(25, 200, 25)) + \
         ''.join(L(x + (40 if (y // 25) % 2 else 0), y, x + (40 if (y // 25) % 2 else 0), y + 25, '#b8bcba', 1.5) for y in range(0, 200, 25) for x in range(0, 320, 80))
@@ -198,14 +235,14 @@ ILL['f-plan'] = svg(
     T(20, 194, 'Utility flags after 811', 'start', INK, 700, 11) + T(20, 128, 'Falls ≥ 1 in per 8 ft', 'start', RED, 700, 11),
     'Plan view: route from the soggy spot downhill to an outlet, after utility lines are flagged by 811')
 ILL['f-trench'] = svg(
-    f'<rect width="320" height="200" fill="{SKY}"/><path d="M0 60 L320 60 L320 200 L0 200z" fill="{SOIL}"/><rect y="60" width="320" height="6" fill="{GRASS}"/>' +
+    f'<rect width="320" height="200" fill="{SKY}"/><path d="M0 60 L320 60 L320 200 L0 200z" fill="__SOIL__"/><rect y="60" width="320" height="6" fill="{GRASS}"/>' +
     f'<path d="M20 66 L20 130 L300 156 L300 66z" fill="#e6dbc6"/>' + L(20, 130, 300, 156, INK, 2) +
     L(20, 36, 300, 36, INK, 1.5) + f'<circle cx="20" cy="36" r="3" fill="{INK}"/><circle cx="300" cy="36" r="3" fill="{INK}"/>' + T(160, 28, 'string line, level', 'middle', INK, 600, 11) +
     L(310, 130, 310, 156, RED, 2) + T(306, 182, 'drop', 'end', RED, 700, 11) + A(60, 110, 260, 128, WATER, 3) +
     f'<rect x="40" y="156" width="150" height="34" rx="6" fill="#fff"/>' + T(115, 172, '~12 in wide, 18–24 in deep', 'middle', INK, 700, 11) + T(115, 186, '1 in drop per 8 ft', 'middle', RED, 700, 11),
     'Side view of a trench sloping at least one inch per eight feet, checked with a string line')
 ILL['f-section'] = svg(
-    f'<rect width="320" height="200" fill="{SOIL}"/><rect width="320" height="8" fill="{GRASS}"/>' +
+    f'<rect width="320" height="200" fill="__SOIL__"/><rect width="320" height="8" fill="{GRASS}"/>' +
     f'<path d="M100 8 L100 190 L220 190 L220 8" fill="none" stroke="#e8e0d0" stroke-width="5"/>' +
     f'<rect x="102" y="40" width="116" height="148" fill="{GRAVEL}"/>' +
     ''.join(f'<circle cx="{x}" cy="{y}" r="4" fill="#7d858a"/>' for x in range(110, 216, 12) for y in range(48, 186, 12)) +
@@ -219,11 +256,11 @@ ILL['f-section'] = svg(
     'Cross-section: filter fabric lining, gravel bed, perforated pipe with holes facing down, gravel, fabric folded over, topsoil')
 ILL['f-outlet'] = svg(
     f'<rect width="320" height="200" fill="{SKY}"/>' +
-    f'<rect x="0" y="80" width="100" height="120" fill="{SOIL}"/><rect y="80" width="100" height="6" fill="{GRASS}"/><path d="M10 140 L70 150" stroke="{INK}" stroke-width="7"/><rect x="66" y="74" width="14" height="10" fill="#2a8a4a"/><path d="M73 148 L73 84" stroke="{INK}" stroke-width="5"/>' + A(73, 72, 73, 52, WATER, 2.5) +
+    f'<rect x="0" y="80" width="100" height="120" fill="__SOIL__"/><rect y="80" width="100" height="6" fill="{GRASS}"/><path d="M10 140 L70 150" stroke="{INK}" stroke-width="7"/><rect x="66" y="74" width="14" height="10" fill="#2a8a4a"/><path d="M73 148 L73 84" stroke="{INK}" stroke-width="5"/>' + A(73, 72, 73, 52, WATER, 2.5) +
     T(50, 30, 'Pop-up emitter', 'middle', INK, 700, 11) + T(50, 44, 'on a lower lawn', 'middle', INK, 400, 11) +
-    f'<rect x="110" y="80" width="100" height="120" fill="{SOIL}"/><rect x="110" y="80" width="100" height="6" fill="{GRASS}"/><rect x="138" y="110" width="44" height="70" fill="{GRAVEL}" stroke="{INK}" stroke-width="1.5"/>' +
+    f'<rect x="110" y="80" width="100" height="120" fill="__SOIL__"/><rect x="110" y="80" width="100" height="6" fill="{GRASS}"/><rect x="138" y="110" width="44" height="70" fill="{GRAVEL}" stroke="{INK}" stroke-width="1.5"/>' +
     L(110, 120, 138, 124, INK, 6) + T(160, 30, 'Dry well', 'middle', INK, 700, 11) + T(160, 44, 'soaks into soil', 'middle', INK, 400, 11) +
-    f'<rect x="220" y="80" width="100" height="120" fill="{SOIL}"/><path d="M230 86 Q270 116 310 86z" fill="#5e7f3c"/><rect x="220" y="80" width="100" height="6" fill="{GRASS}"/>' +
+    f'<rect x="220" y="80" width="100" height="120" fill="__SOIL__"/><path d="M230 86 Q270 116 310 86z" fill="#5e7f3c"/><rect x="220" y="80" width="100" height="6" fill="{GRASS}"/>' +
     ''.join(f'<circle cx="{x}" cy="{y}" r="5" fill="{c}"/>' for x, y, c in [(250, 78, '#d46ab0'), (270, 72, SUN), (290, 78, '#d46ab0')]) +
     T(270, 30, 'Rain garden', 'middle', INK, 700, 11) + T(270, 44, '10 ft+ from house', 'middle', INK, 400, 11),
     'Three outlets: a pop-up emitter on lower lawn, a dry well, or a rain garden')
@@ -263,7 +300,7 @@ G = [
       pro=['The motor hums but no water moves', 'It runs constantly, or cycles on and off every few seconds', 'There\'s no check valve, or the pipe leaks', 'You\'re adding a backup pump or new circuit'],
       safe=['Always unplug before touching the pump or reaching into the pit.', 'Plug into a GFCI-protected outlet, as current electrical code requires. If it keeps tripping, have an electrician find out why.', 'Never run a gas generator inside the house or garage, even with the door open.'],
       done='b1'),
- dict(id='seal', title='Seal basement cracks — after fixing the outside', photo='img/flooded-basement.jpg', alt='Standing water across a basement floor',
+ dict(id='seal', title='Seal basement cracks — after fixing the outside', photo='img/seepage.jpg', alt='White mineral deposits on concrete where water has seeped through',
       why='Sealing is the last line of defense, not the first. Do the gutters, downspouts and grading first, then patch what still leaks.',
       cost='$20–150', time='A weekend', level=2, when='Dry weather, wall above 50°F',
       need=['Hydraulic cement (fast-setting)', 'Cold chisel and hammer', 'Wire brush and shop vacuum', 'Putty knife or small trowel', 'Bucket, water, mixing stick', 'Rubber gloves and safety glasses', 'Masonry waterproofing coating and a stiff brush', 'Dehumidifier'],

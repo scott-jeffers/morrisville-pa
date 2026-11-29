@@ -72,14 +72,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Pump_sump_(3190648767).jpg"
  },
  {
-  "file": "img/flooded-basement.jpg",
-  "title": "Flood Basement ACG (5075030165).jpg",
-  "author": "Thomas Geersing",
-  "license": "CC BY 2.0",
-  "licurl": "https://creativecommons.org/licenses/by/2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Flood_Basement_ACG_(5075030165).jpg"
- },
- {
   "file": "img/storm-drain.jpg",
   "title": "Storm Drain Dryden.JPG",
   "author": "Michelle Arseneault",
@@ -126,5 +118,13 @@
   "license": "CC BY 3.0",
   "licurl": "https://creativecommons.org/licenses/by/3.0",
   "source": "https://commons.wikimedia.org/wiki/File:Storm_drains_clogged_-_heavy_rain_on_7th_avenue_%3D_flooding_-_panoramio.jpg"
+ },
+ {
+  "file": "img/seepage.jpg",
+  "title": "2ndary efflorescence 01",
+  "author": "Achim Hering",
+  "license": "CC BY 3.0",
+  "licurl": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2ndary_efflorescence_01.jpg"
  }
 ]
