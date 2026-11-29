@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rain Ready Morrisville — where your rain goes, and what you can do</title>
+<meta name="description" content="A free neighbor's guide for Morrisville Borough, PA: trace where the rain on your roof flows, and learn simple, safe ways to keep water out of your basement and off your street.">
+<meta name="theme-color" content="#123446">
+<meta property="og:title" content="Rain Ready Morrisville">
+<meta property="og:description" content="Tap your home to see where your rain goes. Five weekend fixes, with the safety notes that matter.">
+<meta property="og:image" content="img/levee-view.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="skip" href="#trace">Skip to the map</a>
+
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6 8.1 6 11.1a6 6 0 0 1-12 0c0-3 2.4-6.5 6-11.1z"/></svg>Rain Ready Morrisville</a>
+  <nav aria-label="Sections">
+    <a href="#trace">Trace</a><a href="#fixes">Fixes</a><a href="#checklist">Checklist</a><a href="#rises">Safety</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <img src="img/levee-view.jpg" alt="The grassy Morrisville levee slopes down to the Delaware River, with downtown Trenton across the water" fetchpriority="high">
+  <div class="hero-in">
+    <p class="kicker">Morrisville Borough, Bucks County</p>
+    <h1>Where does the rain on your roof go?</h1>
+    <p class="lede">A river town lives with water. Most of what reaches our basements and streets starts as rain on our own roofs and yards — and that part, we can steer.</p>
+    <div class="cta">
+      <a class="btn btn-solid" href="#trace">Trace your raindrop</a>
+      <a class="btn btn-ghost" href="#fixes">See the five fixes</a>
+    </div>
+  </div>
+</section>
+
+<section class="intro wrap">
+  <div class="intro-grid">
+    <p class="big">An inch of rain on a typical 1,500&nbsp;sq&nbsp;ft roof is about <strong>935 gallons</strong>. Every downspout in town decides whether that water soaks into a lawn, or ends up against a foundation, in a basement, or in a clogged street drain.</p>
+    <dl class="facts">
+      <div><dt>1930s</dt><dd>Morrisville's levee built to hold back the Delaware.</dd></div>
+      <div><dt>2025</dt><dd>FEMA re-accredited the levee; about 90% of the 101 properties behind it are expected to leave the flood zone.</dd></div>
+      <div><dt>104</dt><dd>low spots in the borough where lidar shows surface water has nowhere to drain but a pipe or a pump.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="trace" class="trace">
+  <div class="wrap trace-head">
+    <h2>Trace your raindrop</h2>
+    <p>Search your address or tap any rooftop. The line shows the path rain takes over the ground — downhill, gutter to street to drain — when the pipes are full or blocked.</p>
+  </div>
+  <div class="mapbox">
+    <form class="find" id="find" role="search">
+      <label class="sr" for="addr">Address in Morrisville</label>
+      <input id="addr" type="search" placeholder="e.g. 35 Union St" autocomplete="street-address" enterkeyhint="search">
+      <button type="submit">Find</button>
+      <button type="button" id="locate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    </form>
+    <div id="map" aria-label="Map of Morrisville flow paths"></div>
+    <div class="legend" id="legend">
+      <span><i class="lg-flow"></i>Paths water follows</span>
+      <span><i class="lg-low"></i>Low spots that hold water</span>
+      <label><input type="checkbox" id="femaT"> FEMA flood zones</label>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="result" id="result" aria-live="polite">
+      <p class="result-empty">Tap the map to start. Try a house near the river, then one up the hill on Pennsylvania Avenue, and compare.</p>
+    </div>
+    <details class="how">
+      <summary>How this map was made, and what it can't tell you</summary>
+      <p>It's built from the U.S. Geological Survey's one-meter lidar elevation survey of Bucks County (the 3DEP PA 17-County project), resampled to 2&nbsp;m. Water is routed downhill cell by cell (a standard "D8" flow model). Lines are drawn wherever at least one acre drains to a point; thicker lines carry more.</p>
+      <p>Lidar sees the ground, not the pipes. In ordinary storms most of this water goes into storm drains and pipes, or is pumped over the levee. The map shows where it heads when those are full, clogged with leaves, or overtopped — which is exactly when it matters. It is a general picture for learning, not an engineering study, a flood forecast, or an official flood map. FEMA's maps behind the levee are being updated after the 2025 accreditation, so the zones shown may change.</p>
+    </details>
+  </div>
+</section>
+
+<section id="fixes" class="fixes wrap">
+  <h2>Five fixes, from free to a weekend project</h2>
+  <p class="sub">In order of cost. Start at the top: the cheapest fixes often solve the problem the expensive ones are sold for.</p>
+
+  <article class="fix" id="fix-leaves">
+    <figure><img src="img/leaf-grate.jpg" alt="A fallen leaf caught on a metal storm drain grate" loading="lazy"></figure>
+    <div class="fix-body">
+      <h3>Clear gutters, and the drain at your curb</h3>
+      <ul class="meta"><li><b>Cost</b> Free</li><li><b>Time</b> 1–2 hours, spring &amp; fall</li><li><b>Skill</b> Anyone</li></ul>
+      <p>A gutter packed with leaves spills right at the foundation — the worst place for water to land. And one matted street inlet can flood a whole block, because everything uphill is trying to reach it.</p>
+      <h4>How</h4>
+      <ol>
+        <li>Scoop gutters clean, then run a hose to confirm each downspout flows freely.</li>
+        <li>Before a storm, rake leaves off the grate at your curb and about 10 feet either side of it.</li>
+        <li>Rake leaves onto your lawn, never into the street. In Morrisville you can take them to the borough leaf drop-off at Delaware &amp; Riverview Avenues each fall, or bag them for trash day.</li>
+      </ol>
+      <aside class="safe"><h4>Stay safe</h4><ul>
+        <li>Ladders: set the base 1 foot out for every 4 feet of height, keep three points of contact, and have someone hold it. Stay well away from the wires running to your house.</li>
+        <li>At the curb, stand on the sidewalk, not in the street, and wear something bright.</li>
+        <li>Use a rake or broom, not your hands. Never lift a grate or reach inside a drain.</li>
+        <li>Never clear a drain while water is flowing into it. If it's blocked below the grate, report it to the borough.</li>
+      </ul></aside>
+    </div>
+  </article>
+
+  <article class="fix" id="fix-downspouts">
+    <figure><img src="img/downspout.jpg" alt="Rainwater pouring from a downspout onto a splash block" loading="lazy"></figure>
+    <div class="fix-body">
+      <h3>Extend your downspouts</h3>
+      <ul class="meta"><li><b>Cost</b> $10–40 each</li><li><b>Time</b> An afternoon</li><li><b>Skill</b> Anyone</li></ul>
+      <p>The single most effective thing most homes can do. A downspout that dumps at the wall puts a roof's worth of water right where your basement is. Carry it away — at least 4 feet, and 10 feet is better — onto a lawn or garden that slopes away from the house.</p>
+      <h4>How</h4>
+      <ol>
+        <li>Walk the house in a rainstorm (with an umbrella, not a ladder). Note where water pools near the wall.</li>
+        <li>Add an extension, a flip-up hinged section for mowing, or a splash block that tilts away from the house.</li>
+        <li>Check the ground: soil should fall about 6 inches over the first 10 feet away from the foundation. Low against the wall? Add soil and re-seed.</li>
+      </ol>
+      <aside class="safe"><h4>Stay safe, stay neighborly</h4><ul>
+        <li>Don't aim water at a neighbor's yard, a sidewalk (it turns to ice), or a driveway that drains toward the street.</li>
+        <li>Never connect a downspout to a sewer cleanout or floor drain. Rainwater in the sanitary sewer is prohibited by most Pennsylvania sewer authorities and can back sewage up into basements — maybe yours.</li>
+        <li>Lay extensions flat or bury them so no one trips.</li>
+      </ul></aside>
+    </div>
+  </article>
+
+  <article class="fix" id="fix-sump">
+    <figure><img src="img/sump-pit.jpg" alt="Looking down into a round sump basin with a submersible pump and float switch" loading="lazy"></figure>
+    <div class="fix-body">
+      <h3>Test your sump pump before you need it</h3>
+      <ul class="meta"><li><b>Cost</b> Free to test · $150–500 for a battery backup</li><li><b>Time</b> 10 minutes</li><li><b>Skill</b> Anyone; plumber or electrician for installs</li></ul>
+      <p>Pumps fail quietly, then all at once — usually in the storm that knocks the power out. A ten-minute test each spring and fall tells you whether yours will start.</p>
+      <h4>How</h4>
+      <ol>
+        <li>Slowly pour a bucket of water into the pit. The float should rise, the pump should start, and the pit should empty in seconds.</li>
+        <li>Go outside and find where it discharges. Water should come out well away from the house, onto ground that slopes away — not right back toward the foundation.</li>
+        <li>Consider a battery backup pump and a cheap water alarm. If the pump is over 7–10 years old, budget for a replacement.</li>
+      </ol>
+      <aside class="safe"><h4>Stay safe</h4><ul>
+        <li>Unplug the pump before touching it or reaching into the pit.</li>
+        <li>Plug it into a GFCI-protected outlet, as current electrical code requires. If it keeps tripping, have an electrician find out why — don't remove the protection.</li>
+        <li>Never pump into the sanitary sewer, a floor drain, or a laundry sink. It's prohibited by most sewer authorities in Pennsylvania; ask the Morrisville Municipal Authority if you're unsure.</li>
+        <li>Never run a gas generator inside the house or garage, even with the door open. Carbon monoxide kills.</li>
+      </ul></aside>
+    </div>
+  </article>
+
+  <article class="fix" id="fix-seal">
+    <figure><img src="img/flooded-basement.jpg" alt="Standing water across a basement floor" loading="lazy"></figure>
+    <div class="fix-body">
+      <h3>Seal basement cracks — after fixing the water outside</h3>
+      <ul class="meta"><li><b>Cost</b> $20–150</li><li><b>Time</b> A weekend</li><li><b>Skill</b> Handy homeowner</li></ul>
+      <p>Sealing is the last line, not the first. Fix gutters, downspouts and grading first; then patch what still leaks. Hydraulic cement sets fast and expands as it cures, so it plugs cracks and the gap where floor meets wall even when they're damp.</p>
+      <h4>How</h4>
+      <ol>
+        <li>Tape a square of foil to the wall for a day. Moisture on the room side means humid air (run a dehumidifier); moisture behind it means water coming through.</li>
+        <li>Wire-brush the crack, mix a small batch of hydraulic cement, and press it in. You have about 3–5 minutes before it sets.</li>
+        <li>Finish with a masonry waterproofing coating on bare walls. Keep basement humidity between 30 and 50 percent to stop mold.</li>
+        <li>Lift anything valuable off the basement floor, onto shelves or blocks.</li>
+      </ol>
+      <aside class="safe"><h4>Stay safe</h4><ul>
+        <li>Wear gloves and eye protection: wet cement is caustic. Ventilate well for epoxies and sealers, and never mix cleaning chemicals.</li>
+        <li>Call a structural engineer, not a caulk gun, for horizontal cracks, stair-step cracks in block walls, cracks wider than a quarter inch, or walls that bow.</li>
+        <li>Never step into a flooded basement until the power is off at the panel — and if the panel is wet, call PECO to cut it.</li>
+      </ul></aside>
+    </div>
+  </article>
+
+  <article class="fix" id="fix-french">
+    <figure><img src="img/french-drain.jpg" alt="A perforated drain pipe wrapped in filter fabric lying in a dug trench" loading="lazy"></figure>
+    <div class="fix-body">
+      <h3>Dig a French drain, if water still collects</h3>
+      <ul class="meta"><li><b>Cost</b> $300–1,500 DIY · more installed</li><li><b>Time</b> 1–3 weekends</li><li><b>Skill</b> Experienced DIY or contractor</li></ul>
+      <p>A gravel trench with a perforated pipe that catches water moving across or through the soil and carries it somewhere harmless. It's the right tool for a soggy side yard or a slope that sends water at your house — not a substitute for the cheaper fixes above.</p>
+      <h4>How</h4>
+      <ol>
+        <li>Find a legal, harmless outlet first: a lower part of your own yard, a dry well, or a rain garden. No outlet, no drain.</li>
+        <li>Dig a trench that falls at least 1 inch per 8–10 feet toward the outlet. Line it with filter fabric.</li>
+        <li>Lay gravel, the perforated pipe (holes down), more gravel, then fold the fabric over and cover.</li>
+      </ol>
+      <aside class="safe"><h4>Stay safe, stay legal</h4><ul>
+        <li><strong>Call 811 at least three business days before you dig.</strong> It's free and it's Pennsylvania law; gas, power and water lines run through Morrisville yards.</li>
+        <li>Don't work alone in a trench deeper than your knees, and keep the dirt pile back from the edge.</li>
+        <li>You can't send collected water onto a neighbor's property. Check with the borough before tying into a curb or storm inlet; Morrisville's stormwater rules (Chapter 370) apply.</li>
+      </ul></aside>
+    </div>
+  </article>
+
+  <div class="extras">
+    <h3>Going further</h3>
+    <div class="extra-grid">
+      <a class="extra" href="https://extension.psu.edu/rain-barrels-information-and-guide" rel="noopener">
+        <img src="img/rain-barrel.jpg" alt="A red rain barrel connected to a downspout" loading="lazy">
+        <span><b>Rain barrel</b> Catches a downspout's first flush for the garden. Give it an overflow aimed at the lawn, keep the lid sealed against mosquitoes, drain it before freezing. Not for drinking.</span>
+      </a>
+      <a class="extra" href="https://extension.psu.edu/an-introduction-to-rain-gardens" rel="noopener">
+        <img src="img/rain-garden.jpg" alt="A planted rain garden with flowering native perennials" loading="lazy">
+        <span><b>Rain garden</b> A shallow planted bowl, at least 10 feet from the house, that drinks a downspout's water. Do a simple percolation test first.</span>
+      </a>
+      <div class="extra">
+        <img src="img/storm-drain.jpg" alt="A curbside storm drain grate" loading="lazy">
+        <span><b>Backwater valve</b> If sewage, not rainwater, comes up a basement drain in big storms, ask a licensed plumber about a backwater valve. It needs a permit and yearly checks.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="checklist" class="check">
+  <div class="wrap">
+    <h2>Your home, before the next storm</h2>
+    <p class="sub">Tick as you go. It's saved on this device only.</p>
+    <div class="score"><div class="bar"><span id="bar"></span></div><p id="scoreTxt">0 of 12 done</p></div>
+    <form id="list" class="list"></form>
+    <div class="list-actions"><button type="button" id="printList" class="btn btn-ghost-dark">Print my list</button><button type="button" id="resetList" class="linkbtn">Clear</button></div>
+  </div>
+</section>
+
+<section class="town">
+  <div class="wrap town-grid">
+    <figure class="town-map"><img src="img/morrisville-1893.jpg" alt="An 1893 bird's-eye view drawing of Morrisville beside the Delaware River, with the bridge to Trenton" loading="lazy"><figcaption>Morrisville in 1893, by T. M. Fowler. The river was the town's front door, and its biggest neighbor.</figcaption></figure>
+    <div>
+      <h2>A river town that keeps showing up</h2>
+      <p>The Delaware at Trenton rose to 28.6 feet in August 1955, the highest in its record; the flood killed 99 people across the basin. It came back hard in 2004 and 2005, and again in 2011. In 2005 a canal spillway overtopped and flooded more than 25 Morrisville homes; borough crews and rented pumps later ran around the clock to push canal water over the levee and keep it out of houses.</p>
+      <p>That work is paying off. After surveys, soil tests and hydraulic studies that began in 2017, FEMA confirmed in October 2025 that the levee meets federal standards. The borough is working with DCNR on a new spillway north of the Calhoun Street Bridge for the low homes near Park and Central streets that remain in the zone.</p>
+      <p><strong>Here's the part that's on us:</strong> a levee keeps the river out, which also means rain that falls behind it can't simply drain to the river. It has to go through pipes, gates and pumps. Every gallon a yard soaks up is a gallon those systems don't have to move.</p>
+      <div class="town-pics">
+        <figure><img src="img/trenton-makes-bridge.jpg" alt="The Lower Trenton Bridge crossing the Delaware River between Morrisville and Trenton" loading="lazy"></figure>
+        <figure><img src="img/canal-bridge.jpg" alt="A red footbridge over the Delaware Canal towpath in Morrisville" loading="lazy"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="rises" class="rises">
+  <div class="wrap">
+    <h2>When the water rises</h2>
+    <div class="rules">
+      <div class="rule"><p class="n">6 in</p><p>of moving water can knock an adult off their feet.</p></div>
+      <div class="rule"><p class="n">12 in</p><p>can carry away a small car. Most flood deaths happen in vehicles.</p></div>
+      <div class="rule"><p class="n">30 days</p><p>is the usual wait before a new flood insurance policy takes effect. Homeowners policies don't cover floods.</p></div>
+    </div>
+    <ul class="do">
+      <li><b>Turn around, don't drown.</b> Never drive or walk into flooded roads or around barricades. You can't see how deep it is or whether the road is still there.</li>
+      <li><b>Stay out of floodwater.</b> It can hide live wires, sewage and sharp debris. Keep kids away from flooded streets and swollen drains.</li>
+      <li><b>Get the alerts.</b> Sign up for ReadyBucks, Bucks County's free text and email emergency alerts, and pick Morrisville for local notices.</li>
+      <li><b>Know your zone, even if you left it.</b> Flood insurance is no longer required for most homes behind the levee, but you can still buy it, and it usually costs less outside the high-risk zone.</li>
+      <li><b>After the storm, check on your neighbors.</b> Especially the older ones on the low streets.</li>
+    </ul>
+    <div class="links">
+      <a href="https://www.buckscounty.gov/" rel="noopener">Bucks County Emergency Management</a>
+      <a href="https://morrisvillepagov.com/" rel="noopener">Morrisville Borough</a>
+      <a href="https://www.pa1call.org/" rel="noopener">PA 811 — call before you dig</a>
+      <a href="https://www.floodsmart.gov/" rel="noopener">FloodSmart (NFIP)</a>
+      <a href="https://waterdata.usgs.gov/monitoring-location/01463500/" rel="noopener">Delaware River at Trenton gauge</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="made">An independent, volunteer educational project for the people of Morrisville. Not an official borough, county or FEMA product. Not engineering or legal advice — for your home's specifics, ask a licensed professional and the borough.</p>
+    <details><summary>Sources</summary>
+      <ul class="src">
+        <li>USGS 3DEP 1-meter lidar DEM, PA 17-County project (public domain).</li>
+        <li>U.S. Census TIGERweb, Morrisville borough boundary.</li>
+        <li>FEMA National Flood Hazard Layer (live map service).</li>
+        <li>Lower Bucks Source, “Morrisville levee earns FEMA certification,” Oct. 19, 2025.</li>
+        <li>FEMA Best Practices, Morrisville, PA canal-spillway flood pumping.</li>
+        <li>National Weather Service, Turn Around Don't Drown; NWS flood history for the Delaware River at Trenton (USGS 01463500); DRBC on the 1955 flood.</li>
+        <li>FEMA / FloodSmart: 30-day waiting period; homeowners policies exclude flood.</li>
+        <li>PA Public Utility Commission and PA One Call: call 811 three business days before digging.</li>
+        <li>Penn State Extension: rain barrels, rain gardens, homeowner stormwater.</li>
+        <li>This Old House and Bob Vila on hydraulic cement and basement sealing; 2021 International Residential Code R401.3 (6-inch fall in 10 feet).</li>
+        <li>OSHA 1926.1053 (ladder 4-to-1 angle); EPA mold guidance (30–50% humidity); CDC on generator carbon monoxide.</li>
+        <li>Adopt-a-drain safety guidance from Portland, Austin and Minneapolis public works.</li>
+        <li>Morrisville Borough: leaf drop-off; Ordinance 2022-1041 (Chapter 370, Stormwater Management).</li>
+        <li>ReadyBucks / Bucks County emergency notification.</li>
+      </ul>
+    </details>
+    <details><summary>Photo credits</summary><ul class="src" id="credits"></ul></details>
+    <p class="made">Basemap © Esri and its partners, © OpenStreetMap contributors. Address search by OpenStreetMap Nominatim.</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
