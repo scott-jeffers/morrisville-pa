@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <a class="skip" href="#trace">Skip to the map</a>
@@ -57,7 +57,8 @@
   <div class="mapbox">
     <form class="find" id="find" role="search">
       <label class="sr" for="addr">Address in Morrisville</label>
-      <input id="addr" type="search" placeholder="e.g. 35 Union St" autocomplete="street-address" enterkeyhint="search">
+      <input id="addr" type="search" placeholder="Your address, e.g. 431 Osborne Ave" autocomplete="off" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug">
+      <ul id="sug" class="sug" role="listbox" hidden></ul>
       <button type="submit">Find</button>
       <button type="button" id="locate" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </form>
@@ -70,11 +71,11 @@
   </div>
   <div class="wrap">
     <div class="result" id="result" aria-live="polite">
-      <p class="result-empty">Tap the map to start. Try a house near the river, then one up the hill on Pennsylvania Avenue, and compare.</p>
+      <p class="result-empty">Tap the map to start. Start typing your address and pick it from the list. Or try a house near the river, then one up the hill, and compare.</p>
     </div>
     <details class="how">
       <summary>How this map was made, and what it can't tell you</summary>
-      <p>It's built from the U.S. Geological Survey's one-meter lidar elevation survey of Bucks County (the 3DEP PA 17-County project), resampled to 2&nbsp;m. Water is routed downhill cell by cell (a standard "D8" flow model). Lines are drawn wherever at least one acre drains to a point; thicker lines carry more.</p>
+      <p>It's built from the U.S. Geological Survey's one-meter lidar elevation survey of Bucks County (the 3DEP PA 17-County project), resampled to 2&nbsp;m. Your address is placed using Bucks County's official address points and parcel lines. Water is routed downhill cell by cell (a standard "D8" flow model). Lines are drawn wherever at least one acre drains to a point; thicker lines carry more.</p>
       <p>Lidar sees the ground, not the pipes. In ordinary storms most of this water goes into storm drains and pipes, or is pumped over the levee. The map shows where it heads when those are full, clogged with leaves, or overtopped — which is exactly when it matters. It is a general picture for learning, not an engineering study, a flood forecast, or an official flood map. FEMA's maps behind the levee are being updated after the 2025 accreditation, so the zones shown may change.</p>
     </details>
   </div>
@@ -264,7 +265,8 @@
     <details><summary>Sources</summary>
       <ul class="src">
         <li>USGS 3DEP 1-meter lidar DEM, PA 17-County project (public domain).</li>
-        <li>U.S. Census TIGERweb, Morrisville borough boundary.</li>
+        <li>U.S. Census TIGERweb, Morrisville borough boundary and water areas.</li>
+        <li>Bucks County site address points and parcels, via PASDA (Pennsylvania Spatial Data Access). Used only to place your address; no owner information is included.</li>
         <li>FEMA National Flood Hazard Layer (live map service).</li>
         <li>Lower Bucks Source, “Morrisville levee earns FEMA certification,” Oct. 19, 2025.</li>
         <li>FEMA Best Practices, Morrisville, PA canal-spillway flood pumping.</li>
@@ -280,12 +282,12 @@
       </ul>
     </details>
     <details><summary>Photo credits</summary><ul class="src" id="credits"></ul></details>
-    <p class="made">Basemap © Esri and its partners, © OpenStreetMap contributors. Address search by OpenStreetMap Nominatim.</p>
+    <p class="made">Basemap and imagery © Esri, Maxar, Earthstar Geographics and their partners, © OpenStreetMap contributors. Address search by OpenStreetMap Nominatim.</p>
   </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

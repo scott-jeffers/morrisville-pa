@@ -12,9 +12,11 @@ const map = L.map('map', { zoomControl: true, scrollWheelZoom: false, maxBounds:
   .setView([40.2085, -74.7845], 15);
 map.on('focus', () => map.scrollWheelZoom.enable());
 const esri = (s, o = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, attribution: 'Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors', ...o });
-const base = { 'Streets': esri('Canvas/World_Light_Gray_Base'), 'Satellite': esri('World_Imagery', { maxNativeZoom: 19 }) };
-const labels = esri('Canvas/World_Light_Gray_Reference', { pane: 'shadowPane' });
-base.Streets.addTo(map); labels.addTo(map);
+const base = {
+  'Streets': L.layerGroup([esri('Canvas/World_Light_Gray_Base'), esri('Canvas/World_Light_Gray_Reference', { pane: 'shadowPane' })]),
+  'Satellite': L.layerGroup([esri('World_Imagery', { maxNativeZoom: 19 }), esri('Reference/World_Transportation', { pane: 'shadowPane', opacity: .55, maxNativeZoom: 19 })])
+};
+base.Satellite.addTo(map);
 L.control.layers(base, null, { position: 'bottomleft' }).addTo(map);
 map.zoomControl.setPosition('bottomright');
 
@@ -31,8 +33,9 @@ map.createPane('low'); map.getPane('low').style.zIndex = 380;
 fetch('data/lowspots.json').then(r => r.json()).then(j => L.imageOverlay('data/lowspots.png', j.bounds, { pane: 'low', opacity: .85, interactive: false }).addTo(map));
 fetch('data/boundary.geojson').then(r => r.json()).then(g => L.geoJSON(g, { interactive: false, style: { color: '#123446', weight: 2.5, dashArray: '2 7', lineCap: 'round', fill: false } }).addTo(map));
 const flowW = ac => ac < 3 ? 1.2 : ac < 10 ? 2 : ac < 40 ? 3.2 : ac < 120 ? 4.6 : 6;
+let flowLayer = null;
 fetch('data/flow.geojson').then(r => r.json()).then(g => {
-  L.geoJSON(g, { interactive: false, style: f => ({ color: '#1c5a73', weight: flowW(f.properties.ac), opacity: .7, lineCap: 'round' }) }).addTo(map);
+  flowLayer = L.geoJSON(g, { interactive: false, style: f => ({ color: '#7fd3f0', weight: flowW(f.properties.ac), opacity: .8, lineCap: 'round' }) }).addTo(map);
 });
 
 /* ---------- flow-direction grid ---------- */
@@ -104,31 +107,82 @@ const endIcon = L.divIcon({ className: '', html: '<div class="endpin"></div>', i
 const ft = m => Math.round(m * 3.281 / 10) * 10;
 const fmtFt = m => { const f = ft(m); return f >= 2640 ? (m * 3.281 / 5280).toFixed(1) + ' miles' : f.toLocaleString() + ' feet'; };
 
-async function reverseName(ll) {
-  try {
-    const u = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${ll[0]}&lon=${ll[1]}`;
-    const j = await (await fetch(u, { headers: { 'Accept-Language': 'en' } })).json();
-    const a = j.address || {}; return a.road || a.water || a.park || j.name || '';
-  } catch (e) { return ''; }
+/* ---------- Bucks County address points + parcels (local, no outside geocoder) ---------- */
+let ADDR = [], PARCELS = null;
+const addrReady = fetch('data/addresses.json').then(r => r.json()).then(a => { ADDR = a; });
+const parcelsReady = () => PARCELS ? Promise.resolve(PARCELS) : fetch('data/parcels.json').then(r => r.json()).then(p => (PARCELS = p));
+const norm = s => s.toLowerCase().replace(/[.,#]/g, ' ').replace(/\b(avenue)\b/g, 'ave').replace(/\b(street)\b/g, 'st').replace(/\b(road)\b/g, 'rd')
+  .replace(/\b(drive)\b/g, 'dr').replace(/\b(lane)\b/g, 'ln').replace(/\b(boulevard)\b/g, 'blvd').replace(/\b(court)\b/g, 'ct').replace(/\b(place)\b/g, 'pl')
+  .replace(/\b(north)\b/g, 'n').replace(/\b(south)\b/g, 's').replace(/\b(east)\b/g, 'e').replace(/\b(west)\b/g, 'w')
+  .replace(/\bmorrisville\b.*$/, '').replace(/\s+/g, ' ').trim();
+function search(q) {
+  const n = norm(q); if (!n) return [];
+  const exact = [], pre = [], loose = [];
+  const words = n.split(' ');
+  for (const a of ADDR) {
+    const k = norm(a[0]);
+    if (k === n) exact.push(a); else if (k.startsWith(n)) pre.push(a);
+    else if (words.every(w => k.split(' ').some(x => x.startsWith(w)))) loose.push(a);
+  }
+  return exact.concat(pre, loose).slice(0, 8);
+}
+function inRing(pt, ring) {
+  let ins = false; const [x, y] = pt;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+async function parcelAt(ll) {
+  const P = await parcelsReady(), pt = [ll.lng, ll.lat];
+  for (let i = 0; i < P.length; i++) { const r = P[i][0]; if (r && inRing(pt, r)) return i; }
+  return -1;
+}
+function nearestAddr(lat, lng, maxM = 80) {
+  let best = null, bd = 1e9; const kx = Math.cos(lat * Math.PI / 180);
+  for (const a of ADDR) { const dx = (a[2] - lng) * kx, dy = a[1] - lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = a; } }
+  return best && Math.sqrt(bd) * 111320 <= maxM ? best : null;
+}
+const streetOf = a => a ? a[0].replace(/^\d+\S*\s+/, '') : '';
+// smooth a jagged grid path for display (Chaikin)
+function smooth(pts, n = 2) {
+  for (let k = 0; k < n; k++) {
+    if (pts.length < 3) break; const o = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]];
+      o.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]); }
+    o.push(pts[pts.length - 1]); pts = o;
+  }
+  return pts;
 }
 
-async function runTrace(ll, label) {
+async function runTrace(ll, opts = {}) {
   if (!BOUNDS.contains(ll)) { show(`<h3>That's outside Morrisville</h3><p>This map covers Morrisville Borough. Pan back toward the river and try again.</p>`); return; }
   show('<p class="result-empty">Tracing…</p>');
-  await gridReady;
+  await Promise.all([gridReady, addrReady]);
+  // which property is this?
+  let pIdx = opts.parcel ?? -1, label = opts.label || '';
+  await parcelsReady();
+  if (pIdx < 0) pIdx = await parcelAt(ll);
+  if (!label && pIdx >= 0) { const a = ADDR.find(x => x[3] === pIdx); if (a) label = a[0]; }
   const [r, c] = toCell(ll);
   if (r < 0 || c < 0 || r >= G.h || c >= G.w || !G.dir[r * G.w + c] && !G.riv[r * G.w + c]) { show('<p class="result-empty">No elevation data here. Try a spot on land.</p>'); return; }
   if (G.riv[r * G.w + c]) { show(`<h3>That's ${['', 'the river', 'the canal', 'a pond'][G.riv[r * G.w + c]]}</h3><p>Tap a rooftop or yard on land.</p>`); return; }
   const t = trace(r, c), up = upslope(r, c);
-  const lls = t.path.filter((_, i) => i % 3 === 0 || i === t.path.length - 1).map(p => toLL(p[0], p[1]));
-  traceLayer.clearLayers();
-  L.polyline(lls, { color: '#fff', weight: 9, opacity: .85, lineCap: 'round' }).addTo(traceLayer);
-  L.polyline(lls, { color: '#b33a2b', weight: 4.5, className: 'trace-line', lineCap: 'round' }).addTo(traceLayer);
-  L.marker(ll, { icon: pinIcon, keyboard: false }).addTo(traceLayer);
-  const endLL = lls[lls.length - 1]; L.marker(endLL, { icon: endIcon, keyboard: false }).addTo(traceLayer);
-  map.fitBounds(L.latLngBounds(lls).pad(.25), { maxZoom: 18 });
+  const raw = t.path.filter((_, i) => i % 2 === 0 || i === t.path.length - 1).map(p => toLL(p[0], p[1]));
+  raw[0] = [ll.lat, ll.lng];
+  const lls = smooth(raw);
+  traceLayer.clearLayers(); flowLayer && flowLayer.setStyle({ opacity: .35 });
+  if (pIdx >= 0 && PARCELS) L.polygon(PARCELS[pIdx].map(rg => rg.map(([x, y]) => [y, x])), { color: '#f2c14e', weight: 3, fillColor: '#f2c14e', fillOpacity: .18, interactive: false }).addTo(traceLayer);
+  L.polyline(lls, { color: '#fff', weight: 10, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(traceLayer);
+  L.polyline(lls, { color: '#b33a2b', weight: 5, className: 'trace-line', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(traceLayer);
+  const endLL = lls[lls.length - 1];
+  L.marker(ll, { icon: pinIcon, keyboard: false, interactive: false }).addTo(traceLayer)
+    .bindTooltip(label ? esc(label) : 'Start', { permanent: true, direction: 'top', offset: [0, -10], className: 'tip-start' });
+  L.marker(endLL, { icon: endIcon, keyboard: false, interactive: false }).addTo(traceLayer);
+  map.fitBounds(L.latLngBounds(lls).pad(.2), { maxZoom: 18, paddingTopLeft: [0, 60] });
   const startLow = !!G.low[r * G.w + c];
-  const where = await reverseName(endLL);
+  const where = streetOf(nearestAddr(endLL[0], endLL[1], 120));
   const near = where ? ` near <b>${esc(where)}</b>` : '';
   let head, body, tip;
   if (startLow) {
@@ -136,46 +190,64 @@ async function runTrace(ll, label) {
     body = `Surface water from <b>${up.acres < 1 ? 'the surrounding yards' : (up.capped ? 'a large area' : Math.round(up.acres) + ' acres')}</b> uphill drains toward here, and lidar shows nowhere for it to go on the surface but a pipe or a pump.`;
     tip = 'Low spots flood first. Test your sump pump, keep valuables off the basement floor, ask a plumber about a backwater valve, and consider flood insurance even outside FEMA zones.';
   } else if (t.end === 'pool') {
-    head = `Your rain runs ${fmtFt(t.dist)} downhill, then collects`;
+    head = `Rain here runs ${fmtFt(t.dist)} downhill, then collects`;
     body = `It ends in a low spot${near} that can fill about <b>${t.poolIn >= 24 ? (t.poolIn / 12).toFixed(1) + ' feet' : t.poolIn + ' inches'}</b> deep before spilling over. That spot relies on a storm drain to empty.`;
     tip = 'Keep that drain clear of leaves before storms, and keep your own downspouts on your lawn so less of your roof water joins the pile-up.';
   } else if (t.end === 'canal' || t.end === 'pond') {
     const nm = t.end === 'pond' ? 'a pond' : (endLL[1] < -74.765 ? 'the Delaware Canal' : 'the canal');
-    head = `Your rain runs ${fmtFt(t.dist)} to ${nm}`;
+    head = `Rain here runs ${fmtFt(t.dist)} to ${nm}`;
     body = `Over the ground it reaches ${nm}${near}. In real storms much of it travels there through storm pipes.`;
     tip = t.end === 'canal' ? 'The canal can\'t drain to the river when the Delaware is high, so behind the levee every gallon counts. Extend your downspouts onto grass and keep the curb drain clear.' : 'Extend your downspouts onto grass so more of it soaks in before it ever reaches the street.';
   } else if (t.end === 'river') {
-    head = `Your rain runs ${fmtFt(t.dist)} to the river`;
+    head = `Rain here runs ${fmtFt(t.dist)} to the river`;
     body = `Over the ground it reaches the Delaware${near}. In real storms most of it travels in pipes — and behind the levee, through gates and pumps.`;
     tip = 'Every gallon your yard soaks in is one the pipes and pumps don\'t have to move. Extend your downspouts onto grass.';
   } else if (t.end === 'flat') {
-    head = `Your rain runs ${fmtFt(t.dist)} downhill, then spreads out`;
+    head = `Rain here runs ${fmtFt(t.dist)} downhill, then spreads out`;
     body = `It reaches a flat, low area${near} where surface water has no clear way downhill and depends on storm drains.`;
     tip = 'Flat areas flood when inlets clog. Keep the drain at your curb clear, and extend your downspouts onto grass.';
   } else {
-    head = `Your rain runs ${fmtFt(t.dist)} downhill`;
+    head = `Rain here runs ${fmtFt(t.dist)} downhill`;
     body = `It leaves the mapped area${near}.`;
     tip = 'Extend your downspouts onto grass so more of it soaks in before it ever reaches the street.';
   }
   const thru = !startLow && up.acres >= 1 ? `<p>About <b>${up.capped ? 'a large area' : Math.round(up.acres) + ' acres'}</b> of ground also drains through this spot on its way down.</p>` : '';
-  show(`<h3>${head}</h3><p>${body}</p>${thru}<p class="tip">${tip}</p>`);
-  store.set('rr-last', [ll.lat, ll.lng]);
+  const where0 = label ? `<p class="addr">${esc(label)}</p>` : '';
+  const fix = label ? `<p class="fine">Location from Bucks County address points. Pin in the wrong place? Tap your actual roof on the map.</p>` : '';
+  show(`${where0}<h3>${head}</h3><p>${body}</p>${thru}<p class="tip">${tip}</p>${fix}`);
 }
 function show(h) { $('#result').innerHTML = h; }
 function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
 
 map.on('click', e => runTrace(e.latlng));
 
+/* ---------- address box with suggestions ---------- */
+const box = $('#addr'), sug = $('#sug');
+let hits = [], act = -1;
+function renderSug() {
+  sug.innerHTML = hits.map((a, i) => `<li role="option" id="s${i}" aria-selected="${i === act}" data-i="${i}">${esc(a[0])}</li>`).join('');
+  sug.hidden = !hits.length; box.setAttribute('aria-expanded', hits.length ? 'true' : 'false');
+  if (act >= 0) box.setAttribute('aria-activedescendant', 's' + act); else box.removeAttribute('aria-activedescendant');
+}
+function pick(a) {
+  box.value = a[0]; hits = []; renderSug(); box.blur();
+  runTrace(L.latLng(a[1], a[2]), { parcel: a[3], label: a[0] });
+}
+box.addEventListener('input', async () => { await addrReady; hits = box.value.trim().length >= 2 ? search(box.value) : []; act = -1; renderSug(); });
+box.addEventListener('keydown', e => {
+  if (!hits.length) return;
+  if (e.key === 'ArrowDown') { act = (act + 1) % hits.length; renderSug(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { act = (act - 1 + hits.length) % hits.length; renderSug(); e.preventDefault(); }
+  else if (e.key === 'Escape') { hits = []; renderSug(); }
+});
+sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i]); } });
+box.addEventListener('blur', () => setTimeout(() => { hits = []; renderSug(); }, 150));
 $('#find').addEventListener('submit', async e => {
-  e.preventDefault();
-  const q = $('#addr').value.trim(); if (!q) return;
-  show('<p class="result-empty">Looking up that address…</p>');
-  try {
-    const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&viewbox=-74.812,40.226,-74.752,40.190&q=${encodeURIComponent(q + ', Morrisville, Pennsylvania')}`;
-    const j = await (await fetch(u, { headers: { 'Accept-Language': 'en' } })).json();
-    if (!j.length) { show('<h3>Address not found</h3><p>Try just the house number and street, like "35 Union St", or tap your home on the map.</p>'); return; }
-    runTrace(L.latLng(+j[0].lat, +j[0].lon));
-  } catch (err) { show('<h3>Address search is unavailable</h3><p>Tap your home on the map instead.</p>'); }
+  e.preventDefault(); await addrReady;
+  const q = box.value.trim(); if (!q) return;
+  const h = act >= 0 && hits[act] ? [hits[act]] : search(q);
+  if (h.length) return pick(h[0]);
+  show('<h3>Address not found</h3><p>We search Bucks County\'s official address list for Morrisville Borough. Try the house number and street, like "431 Osborne Ave", or tap your home on the map.</p>');
 });
 $('#locate').addEventListener('click', () => {
   if (!navigator.geolocation) return show('<p>Location isn\'t available on this device. Tap the map instead.</p>');
@@ -208,3 +280,6 @@ score();
 fetch('img/credits.json').then(r => r.json()).then(cs => {
   $('#credits').innerHTML = cs.map(c => `<li>${esc(c.title)} — ${esc(c.author || 'unknown')}, <a href="${c.licurl || c.source}" rel="noopener">${esc(c.license)}</a>, via <a href="${c.source}" rel="noopener">Wikimedia Commons</a>.</li>`).join('');
 }).catch(() => {});
+
+/* flow-line color follows the basemap */
+map.on('baselayerchange', e => flowLayer && flowLayer.setStyle({ color: e.name === 'Satellite' ? '#7fd3f0' : '#1c5a73' }));
