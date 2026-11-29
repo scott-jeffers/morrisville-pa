@@ -16,7 +16,10 @@ const base = {
   'Streets': L.layerGroup([esri('Canvas/World_Light_Gray_Base'), esri('Canvas/World_Light_Gray_Reference', { pane: 'shadowPane' })]),
   'Satellite': L.layerGroup([esri('World_Imagery', { maxNativeZoom: 19 }), esri('Reference/World_Transportation', { pane: 'shadowPane', opacity: .55, maxNativeZoom: 19 })])
 };
-base.Satellite.addTo(map);
+base.Streets.addTo(map);
+let userPickedBase = false, autoBase = false;
+map.on('baselayerchange', () => { if (!autoBase) userPickedBase = true; });
+function useSatellite() { if (userPickedBase || map.hasLayer(base.Satellite)) return; autoBase = true; map.removeLayer(base.Streets); base.Satellite.addTo(map); map.fire('baselayerchange', { name: 'Satellite', layer: base.Satellite }); autoBase = false; }
 L.control.layers(base, null, { position: 'bottomleft' }).addTo(map);
 map.zoomControl.setPosition('bottomright');
 
@@ -35,7 +38,7 @@ fetch('data/boundary.geojson').then(r => r.json()).then(g => L.geoJSON(g, { inte
 const flowW = ac => ac < 3 ? 1.2 : ac < 10 ? 2 : ac < 40 ? 3.2 : ac < 120 ? 4.6 : 6;
 let flowLayer = null;
 fetch('data/flow.geojson').then(r => r.json()).then(g => {
-  flowLayer = L.geoJSON(g, { interactive: false, style: f => ({ color: '#7fd3f0', weight: flowW(f.properties.ac), opacity: .8, lineCap: 'round' }) }).addTo(map);
+  flowLayer = L.geoJSON(g, { interactive: false, style: f => ({ color: '#1c5a73', weight: flowW(f.properties.ac), opacity: .8, lineCap: 'round' }) }).addTo(map);
 });
 
 /* ---------- flow-direction grid ---------- */
@@ -172,6 +175,7 @@ async function runTrace(ll, opts = {}) {
   const raw = t.path.filter((_, i) => i % 2 === 0 || i === t.path.length - 1).map(p => toLL(p[0], p[1]));
   raw[0] = [ll.lat, ll.lng];
   const lls = smooth(raw);
+  useSatellite();
   traceLayer.clearLayers(); flowLayer && flowLayer.setStyle({ opacity: .35 });
   if (pIdx >= 0 && PARCELS) L.polygon(PARCELS[pIdx].map(rg => rg.map(([x, y]) => [y, x])), { color: '#f2c14e', weight: 3, fillColor: '#f2c14e', fillOpacity: .18, interactive: false }).addTo(traceLayer);
   L.polyline(lls, { color: '#fff', weight: 10, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(traceLayer);
@@ -283,3 +287,29 @@ fetch('img/credits.json').then(r => r.json()).then(cs => {
 
 /* flow-line color follows the basemap */
 map.on('baselayerchange', e => flowLayer && flowLayer.setStyle({ color: e.name === 'Satellite' ? '#7fd3f0' : '#1c5a73' }));
+
+/* ---------- symptom triage ---------- */
+const GTITLE = {};
+document.querySelectorAll('.guide').forEach(g => { GTITLE[g.id.slice(4)] = g.querySelector('h3').textContent; });
+document.querySelectorAll('.sym button').forEach(b => b.addEventListener('click', () => {
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  document.querySelectorAll('.sym button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('.guide, .gindex a').forEach(x => x.classList.remove('rec'));
+  const plan = $('#plan');
+  if (!on) { plan.hidden = true; return; }
+  b.setAttribute('aria-pressed', 'true');
+  const ids = b.dataset.fix.split(' ');
+  ids.forEach(id => { $('#fix-' + id).classList.add('rec'); document.querySelector(`.gindex a[data-open="${id}"]`).classList.add('rec'); });
+  plan.innerHTML = `<p>Do these in order:</p><ol>${ids.map(id => `<li><a href="#fix-${id}">${esc(GTITLE[id])}</a></li>`).join('')}</ol>`;
+  plan.hidden = false;
+}));
+
+/* ---------- "I did this" ties into the checklist ---------- */
+function syncDone() {
+  document.querySelectorAll('[data-done]').forEach(i => { i.checked = !!done[i.dataset.done]; });
+  document.querySelectorAll('#list input').forEach(i => { i.checked = !!done[i.name]; });
+  score();
+}
+document.querySelectorAll('[data-done]').forEach(i => i.addEventListener('change', () => { done[i.dataset.done] = i.checked; store.set('rr-list', done); syncDone(); }));
+$('#list').addEventListener('change', syncDone);
+syncDone();
