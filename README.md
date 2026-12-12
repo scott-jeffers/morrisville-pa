@@ -4,7 +4,7 @@ A free, mobile-first guide for homeowners in Morrisville Borough, Bucks County, 
 trace where the rain on your roof flows, and learn five simple, safe ways to keep
 water out of basements and off the street.
 
-Live site: https://scott-jeffers.github.io/morrisville-pa/
+**Moved:** the live site is now https://flood-atlas.com/Morrisville/ and its source lives in `Morrisville/` of [scott-jeffers/exton-stormwater](https://github.com/scott-jeffers/exton-stormwater). The old address https://scott-jeffers.github.io/morrisville-pa/ redirects there. Make changes in exton-stormwater, not here.
 
 ## What's here
 - `index.html`, `style.css`, `app.js` — static site (Leaflet + proj4, no build step).
