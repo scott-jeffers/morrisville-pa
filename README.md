@@ -21,3 +21,6 @@ study, flood forecast, or official flood map.
 
 Photos: Wikimedia Commons, credited on the page (`img/credits.json`).
 Independent volunteer project; not affiliated with Morrisville Borough, Bucks County or FEMA.
+
+## License
+Free to use and share with credit to Scott Jeffers, not for commercial use. Our content is under CC BY-NC 4.0 and our code under PolyForm Noncommercial 1.0.0, with an extra permission for the borough, Bucks County and those working for them. Public data, photos and other people's software keep their own terms. See [LICENSE.md](LICENSE.md).
