@@ -63,7 +63,7 @@ A license covers the work itself: the files, words, drawings and code. It does n
 
 ## Not a substitute for engineering advice
 
-This is planning information made from public data and computer models. It is a working draft and independent work, not the borough's. It is not engineering advice, and nothing in it is signed or sealed by a professional engineer unless it says so. Using it does not make anyone here your engineer.
+This is planning information made from public data and computer models. It is a working draft and independent work, not the borough's. It is not engineering work or engineering advice, it must not be used for design, permitting or construction, and nothing in it is signed or sealed by a professional engineer unless it says so. Using it does not make anyone here your engineer.
 
 Do not rely on it for design, construction, permits, insurance, buying or selling property, or decisions in an emergency. Have a professional engineer licensed in Pennsylvania review anything here before you act on it. For official flood zones, use FEMA's maps. During a flood, follow your local emergency officials.
 
